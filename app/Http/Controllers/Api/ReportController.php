@@ -10,27 +10,37 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
+use App\Services\ReportService;
+
+
+
 class ReportController extends Controller
+
 {
+
+    public function __construct(protected ReportService $reportService) {}
+
+
+
     public function dailySales(Request $request): JsonResponse
+
     {
+
+        $tenant = $request->attributes->get('tenant'); // Get tenant from middleware
+
         $date = $request->input('date', now()->toDateString());
-        $start = \Illuminate\Support\Carbon::parse($date)->startOfDay();
-        $end = \Illuminate\Support\Carbon::parse($date)->endOfDay();
 
-        $data = Order::query()
-            ->whereBetween('created_at', [$start, $end])
-            ->where('status', '!=', 'cancelled')
-            ->selectRaw('COUNT(*) as total_orders, SUM(total_amount) as total_sales, SUM(tax_amount) as total_tax')
-            ->first();
 
-        return response()->json([
-            'date' => $date,
-            'total_orders' => $data->total_orders ?? 0,
-            'total_sales' => (float) ($data->total_sales ?? 0),
-            'total_tax' => (float) ($data->total_tax ?? 0),
-        ]);
+
+        $data = $this->reportService->getDailySales($tenant->id, $date);
+
+
+
+        return response()->json($data);
+
     }
+
+
 
     public function topProducts(Request $request): AnonymousResourceCollection
     {

@@ -71,6 +71,10 @@ Multi-tenancy is implemented using a "Shared Database, Shared Schema" approach w
   - `dailySales`: Uses database aggregation (`SUM`, `COUNT`) instead of processing in PHP.
   - `topProducts`: Uses `withSum` and `whereHas` to filter and aggregate efficiently in the database.
 
+- **Background Jobs:**
+  - `SendDailySalesReports`: A scheduled job that emails a daily sales summary to tenant owners every morning at 08:00.
+  - Implemented using Laravel Queues and Scheduler.
+
 ## API Usage
 
 - **Headers:** All requests must include `X-Tenant-ID: <id>` and `Authorization: Bearer <token>`.
