@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait BelongsToTenant
 {
-    protected static function bootBelongsToTenant()
+    protected static function bootBelongsToTenant(): void
     {
         static::addGlobalScope(new TenantScope);
 
