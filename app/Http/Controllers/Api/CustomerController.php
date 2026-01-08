@@ -13,10 +13,7 @@ class CustomerController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $customers = Customer::query()
-            ->forTenant($tenant->id)
             ->paginate(15);
 
         return CustomerResource::collection($customers)->response();
@@ -24,14 +21,9 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $this->authorize('create', Customer::class);
 
-        $customer = Customer::query()->create([
-            ...$request->validated(),
-            'tenant_id' => $tenant->id,
-        ]);
+        $customer = Customer::query()->create($request->validated());
 
         return (new CustomerResource($customer))
             ->response()

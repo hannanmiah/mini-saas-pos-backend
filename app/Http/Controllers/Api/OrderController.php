@@ -16,10 +16,7 @@ class OrderController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $orders = Order::query()
-            ->forTenant($tenant->id)
             ->with(['customer', 'items.product'])
             ->paginate(15);
 
@@ -28,13 +25,10 @@ class OrderController extends Controller
 
     public function store(OrderRequest $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $this->authorize('create', Order::class);
 
-        return DB::transaction(function () use ($request, $tenant) {
+        return DB::transaction(function () use ($request) {
             $order = Order::query()->create([
-                'tenant_id' => $tenant->id,
                 'customer_id' => $request->validated('customer_id'),
                 'user_id' => $request->user()->id,
                 'order_number' => 'ORD-'.time().rand(1000, 9999),
@@ -44,11 +38,10 @@ class OrderController extends Controller
                 'notes' => $request->validated('notes'),
             ]);
 
-            $totalAmount = 0;
+            $subTotal = 0;
 
             foreach ($request->validated('items') as $item) {
                 $product = Product::query()
-                    ->forTenant($tenant->id)
                     ->findOrFail($item['product_id']);
 
                 if ($product->stock_quantity < $item['quantity']) {
@@ -67,11 +60,13 @@ class OrderController extends Controller
                     'total_price' => $totalPrice,
                 ]);
 
-                $totalAmount += $totalPrice;
+                $subTotal += $totalPrice;
             }
 
+            $finalTotal = $subTotal + $order->tax_amount - $order->discount_amount;
+
             $order->update([
-                'total_amount' => $totalAmount,
+                'total_amount' => max(0, $finalTotal),
             ]);
 
             return (new OrderResource($order->load('items.product', 'customer')))

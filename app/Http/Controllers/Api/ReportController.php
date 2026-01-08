@@ -13,11 +13,9 @@ class ReportController extends Controller
 {
     public function dailySales(Request $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
         $date = $request->input('date', now()->toDateString());
 
         $data = Order::query()
-            ->forTenant($tenant->id)
             ->whereDate('created_at', $date)
             ->where('status', '!=', 'cancelled')
             ->selectRaw('COUNT(*) as total_orders, SUM(total_amount) as total_sales, SUM(tax_amount) as total_tax')
@@ -33,12 +31,10 @@ class ReportController extends Controller
 
     public function topProducts(Request $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
         $startDate = $request->input('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->input('end_date', now()->toDateString());
 
         $products = Product::query()
-            ->forTenant($tenant->id)
             ->withSum('orderItems as total_quantity', 'quantity')
             ->withSum('orderItems as total_revenue', 'total_price')
             ->whereHas('orderItems', function ($query) use ($startDate, $endDate) {
@@ -56,10 +52,7 @@ class ReportController extends Controller
 
     public function lowStock(Request $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $products = Product::query()
-            ->forTenant($tenant->id)
             ->whereColumn('stock_quantity', '<=', 'low_stock_threshold')
             ->orderBy('stock_quantity')
             ->get();

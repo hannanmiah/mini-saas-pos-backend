@@ -59,7 +59,7 @@ test('cannot access product from another tenant', function () {
         ->withHeader('X-Tenant-ID', $this->tenant->id)
         ->getJson("/api/products/{$product->id}");
 
-    $response->assertStatus(403);
+    $response->assertStatus(404);
 });
 
 test('can update a product', function () {

@@ -13,10 +13,7 @@ class ProductController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $products = Product::query()
-            ->forTenant($tenant->id)
             ->paginate(15);
 
         return ProductResource::collection($products)->response();
@@ -24,14 +21,9 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): JsonResponse
     {
-        $tenant = $request->attributes->get('tenant');
-
         $this->authorize('create', Product::class);
 
-        $product = Product::query()->create([
-            ...$request->validated(),
-            'tenant_id' => $tenant->id,
-        ]);
+        $product = Product::query()->create($request->validated());
 
         return (new ProductResource($product))
             ->response()

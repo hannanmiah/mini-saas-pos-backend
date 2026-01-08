@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(append: \App\Http\Middleware\ResolveTenantMiddleware::class);
+        $middleware->api(prepend: \App\Http\Middleware\ResolveTenantMiddleware::class);
         $middleware->api(append: \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class);
         $middleware->api(append: \Illuminate\Routing\Middleware\ThrottleRequests::class.':60,1');
     })

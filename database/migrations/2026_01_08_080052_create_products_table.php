@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->string('name');
-            $table->string('sku')->unique();
+            $table->string('sku');
             $table->decimal('price', 10, 2);
             $table->integer('stock_quantity')->default(0);
             $table->integer('low_stock_threshold')->default(10);
@@ -24,7 +24,7 @@ return new class extends Migration
 
             $table->index('tenant_id');
             $table->index('sku');
-            $table->index(['tenant_id', 'sku']);
+            $table->unique(['tenant_id', 'sku']);
         });
     }
 
