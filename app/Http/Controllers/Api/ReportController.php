@@ -8,15 +8,18 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ReportController extends Controller
 {
     public function dailySales(Request $request): JsonResponse
     {
         $date = $request->input('date', now()->toDateString());
+        $start = \Illuminate\Support\Carbon::parse($date)->startOfDay();
+        $end = \Illuminate\Support\Carbon::parse($date)->endOfDay();
 
         $data = Order::query()
-            ->whereDate('created_at', $date)
+            ->whereBetween('created_at', [$start, $end])
             ->where('status', '!=', 'cancelled')
             ->selectRaw('COUNT(*) as total_orders, SUM(total_amount) as total_sales, SUM(tax_amount) as total_tax')
             ->first();
@@ -29,17 +32,29 @@ class ReportController extends Controller
         ]);
     }
 
-    public function topProducts(Request $request): JsonResponse
+    public function topProducts(Request $request): AnonymousResourceCollection
     {
         $startDate = $request->input('start_date', now()->subDays(30)->toDateString());
         $endDate = $request->input('end_date', now()->toDateString());
+        $start = \Illuminate\Support\Carbon::parse($startDate)->startOfDay();
+        $end = \Illuminate\Support\Carbon::parse($endDate)->endOfDay();
 
         $products = Product::query()
-            ->withSum('orderItems as total_quantity', 'quantity')
-            ->withSum('orderItems as total_revenue', 'total_price')
-            ->whereHas('orderItems', function ($query) use ($startDate, $endDate) {
-                $query->whereHas('order', function ($q) use ($startDate, $endDate) {
-                    $q->whereBetween('created_at', [$startDate, $endDate])
+            ->withSum(['orderItems as total_quantity' => function ($query) use ($start, $end) {
+                $query->whereHas('order', function ($q) use ($start, $end) {
+                    $q->whereBetween('created_at', [$start, $end])
+                        ->where('status', '!=', 'cancelled');
+                });
+            }], 'quantity')
+            ->withSum(['orderItems as total_revenue' => function ($query) use ($start, $end) {
+                $query->whereHas('order', function ($q) use ($start, $end) {
+                    $q->whereBetween('created_at', [$start, $end])
+                        ->where('status', '!=', 'cancelled');
+                });
+            }], 'total_price')
+            ->whereHas('orderItems', function ($query) use ($start, $end) {
+                $query->whereHas('order', function ($q) use ($start, $end) {
+                    $q->whereBetween('created_at', [$start, $end])
                         ->where('status', '!=', 'cancelled');
                 });
             })
@@ -50,7 +65,7 @@ class ReportController extends Controller
         return ProductResource::collection($products);
     }
 
-    public function lowStock(Request $request): JsonResponse
+    public function lowStock(Request $request): AnonymousResourceCollection
     {
         $products = Product::query()
             ->whereColumn('stock_quantity', '<=', 'low_stock_threshold')
