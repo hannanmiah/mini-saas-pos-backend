@@ -37,6 +37,27 @@ A Multi-Tenant POS / Inventory Management Backend System built with Laravel 12.
    php artisan test
    ```
 
+## Docker Setup (Optional)
+
+This project includes a Docker configuration using Laravel Sail.
+
+1. **Start Docker:**
+   Ensure Docker Desktop is running.
+
+2. **Start Sail:**
+   ```bash
+   ./vendor/bin/sail up -d
+   ```
+
+3. **Run Migrations (inside Docker):**
+   ```bash
+   ./vendor/bin/sail artisan migrate --seed
+   ```
+
+4. **Access the application:**
+   The API will be available at `http://localhost`.
+   Mailpit (Email testing) is at `http://localhost:8025`.
+
 ## Architecture Overview
 
 This project follows an API-first approach using Laravel. It utilizes:
