@@ -17,81 +17,201 @@ beforeEach(function () {
     $this->customer = Customer::factory()->create(['tenant_id' => $this->tenant->id]);
 });
 
-test('can create an order with stock deduction', function () {
-    $product1 = Product::factory()->create([
-        'tenant_id' => $this->tenant->id,
-        'price' => 50.00,
-        'stock_quantity' => 20,
-    ]);
 
-    $product2 = Product::factory()->create([
-        'tenant_id' => $this->tenant->id,
-        'price' => 30.00,
-        'stock_quantity' => 15,
-    ]);
+describe('index',function (){
+    test('can list orders for their tenant', function () {
+        $order = Order::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'customer_id' => $this->customer->id,
+        ]);
+        Order::factory()->create(['tenant_id' => Tenant::factory()->create()->id]);
 
-    $orderData = [
-        'customer_id' => $this->customer->id,
-        'items' => [
-            ['product_id' => $product1->id, 'quantity' => 3],
-            ['product_id' => $product2->id, 'quantity' => 2],
-        ],
-    ];
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->getJson('/api/orders');
 
-    $response = actingAs($this->user)
-        ->withHeader('X-Tenant-ID', $this->tenant->id)
-        ->postJson('/api/orders', $orderData);
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $order->id);
 
-    $response->assertStatus(201)
-        ->assertJsonPath('data.status', 'pending')
-        ->assertJsonPath('data.total_amount', 210);
+        // assert data is paginated
+        $response->assertJsonStructure([
+            'data',
+            'links',
+            'meta',
+        ]);
+    });
 
-    $this->assertDatabaseHas('orders', [
-        'tenant_id' => $this->tenant->id,
-        'customer_id' => $this->customer->id,
-        'total_amount' => 210.0,
-    ]);
+    test('data integrity - orders belong to tenant', function () {
+        $orders = Order::factory(3)->create(['tenant_id' => $this->tenant->id]);
+        Order::factory(5)->create();
 
-    $this->assertDatabaseHas('order_items', [
-        'product_id' => $product1->id,
-        'quantity' => 3,
-    ]);
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->getJson('/api/orders');
 
-    $this->assertDatabaseHas('products', [
-        'id' => $product1->id,
-        'stock_quantity' => 17, // 20 - 3
-    ]);
+        $response->assertStatus(200);
+        // assert three orders are returned
+        $this->assertCount(3, $response->json('data'));
+        // assert all returned orders belong to the tenant
+        foreach ($response->json('data') as $orderData) {
+            $this->assertTrue($orders->pluck('id')->contains($orderData['id']));
+        }
+    });
 
-    $this->assertDatabaseHas('products', [
-        'id' => $product2->id,
-        'stock_quantity' => 13, // 15 - 2
-    ]);
+    test('inactive tenants cannot access orders', function () {
+        $inactiveTenant = Tenant::factory()->create(['activated_at' => null]);
+        $inactiveUser = User::factory()->create([
+            'tenant_id' => $inactiveTenant->id,
+            'role' => 'owner',
+        ]);
+
+        $response = actingAs($inactiveUser)
+            ->withHeader('X-Tenant-ID', $inactiveTenant->id)
+            ->getJson('/api/orders');
+
+        $response->assertStatus(403);
+    });
 });
 
-test('cannot create order with insufficient stock', function () {
-    $product = Product::factory()->create([
-        'tenant_id' => $this->tenant->id,
-        'price' => 50.00,
-        'stock_quantity' => 5,
-    ]);
 
-    $orderData = [
-        'customer_id' => $this->customer->id,
-        'items' => [
-            ['product_id' => $product->id, 'quantity' => 10], // More than available
-        ],
-    ];
+describe('create', function () {
+    test('can create an order with stock deduction', function () {
+        $product1 = Product::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'price' => 50.00,
+            'stock_quantity' => 20,
+        ]);
 
-    $response = actingAs($this->user)
-        ->withHeader('X-Tenant-ID', $this->tenant->id)
-        ->postJson('/api/orders', $orderData);
+        $product2 = Product::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'price' => 30.00,
+            'stock_quantity' => 15,
+        ]);
 
-    $response->assertStatus(500);
+        $orderData = [
+            'customer_id' => $this->customer->id,
+            'items' => [
+                ['product_id' => $product1->id, 'quantity' => 3],
+                ['product_id' => $product2->id, 'quantity' => 2],
+            ],
+        ];
 
-    $this->assertDatabaseHas('products', [
-        'id' => $product->id,
-        'stock_quantity' => 5, // Should remain unchanged
-    ]);
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/orders', $orderData);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.total_amount', 210);
+
+        $this->assertDatabaseHas('orders', [
+            'tenant_id' => $this->tenant->id,
+            'customer_id' => $this->customer->id,
+            'total_amount' => 210.0,
+        ]);
+
+        $this->assertDatabaseHas('order_items', [
+            'product_id' => $product1->id,
+            'quantity' => 3,
+        ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product1->id,
+            'stock_quantity' => 17, // 20 - 3
+        ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product2->id,
+            'stock_quantity' => 13, // 15 - 2
+        ]);
+    });
+
+    test('staff can not create an order', function () {
+        $staffUser = User::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'role' => 'staff',
+        ]);
+
+        $product = Product::factory()->for($this->tenant)->create();
+
+        $orderData = [
+            'customer_id' => $this->customer->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+            ],
+        ];
+
+        $response = actingAs($staffUser)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/orders', $orderData);
+
+        $response->assertStatus(403);
+    });
+
+    test('cannot create order for customer from another tenant', function () {
+        $otherTenant = Tenant::factory()->create();
+        $otherCustomer = Customer::factory()->create(['tenant_id' => $otherTenant->id]);
+        $product = Product::factory()->create(['tenant_id' => $this->tenant->id]);
+
+        $orderData = [
+            'customer_id' => $otherCustomer->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+            ],
+        ];
+
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/orders', $orderData);
+
+        $response->assertStatus(422);
+    });
+
+    test('can not create order with other tenant product', function () {
+        $otherTenant = Tenant::factory()->create();
+        $otherProduct = Product::factory()->create(['tenant_id' => $otherTenant->id]);
+
+        $orderData = [
+            'customer_id' => $this->customer->id,
+            'items' => [
+                ['product_id' => $otherProduct->id, 'quantity' => 1],
+            ],
+        ];
+
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/orders', $orderData);
+
+        $response->assertStatus(422);
+    });
+
+    test('cannot create order with insufficient stock', function () {
+        $product = Product::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'price' => 50.00,
+            'stock_quantity' => 5,
+        ]);
+
+        $orderData = [
+            'customer_id' => $this->customer->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 10], // More than available
+            ],
+        ];
+
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/orders', $orderData);
+
+        $response->assertStatus(500);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock_quantity' => 5, // Should remain unchanged
+        ]);
+    });
+
 });
 
 test('can cancel an order and restore stock', function () {

@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\User;
@@ -15,40 +13,92 @@ beforeEach(function () {
     ]);
 });
 
-test('can list products for their tenant', function () {
-    $product = Product::factory()->create(['tenant_id' => $this->tenant->id]);
-    $otherProduct = Product::factory()->create(['tenant_id' => Tenant::factory()->create()->id]);
+describe('index',function () {
+    test('can list products for their tenant', function () {
+        $product = Product::factory()->create(['tenant_id' => $this->tenant->id]);
+        $otherProduct = Product::factory()->create(['tenant_id' => Tenant::factory()->create()->id]);
 
-    $response = actingAs($this->user)
-        ->withHeader('X-Tenant-ID', $this->tenant->id)
-        ->getJson('/api/products');
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->getJson('/api/products');
 
-    $response->assertStatus(200)
-        ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.id', $product->id);
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $product->id);
+
+        // make sure data is paginated
+        $response->assertJsonStructure([
+            'data',
+            'links',
+            'meta',
+        ]);
+    });
+
+    test('data integrity: products belong to the correct tenant', function () {
+        $products = Product::factory(3)->create(['tenant_id' => $this->tenant->id]);
+        // create some products for other tenants
+        Product::factory(10)->create();
+
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->getJson('/api/products');
+
+        $response->assertStatus(200);
+        $responseData = $response->json('data');
+
+        foreach ($responseData as $productData) {
+            $this->assertEquals($this->tenant->id, Product::find($productData['id'])->tenant_id);
+        }
+    });
+
 });
 
-test('can create a product', function () {
-    $data = [
-        'name' => 'Test Product',
-        'sku' => 'SKU-001',
-        'price' => 99.99,
-        'stock_quantity' => 50,
-        'low_stock_threshold' => 10,
-    ];
 
-    $response = actingAs($this->user)
-        ->withHeader('X-Tenant-ID', $this->tenant->id)
-        ->postJson('/api/products', $data);
+describe('create',function () {
+    test('can create a product', function () {
+        $data = [
+            'name' => 'Test Product',
+            'sku' => 'SKU-001',
+            'price' => 99.99,
+            'stock_quantity' => 50,
+            'low_stock_threshold' => 10,
+        ];
 
-    $response->assertStatus(201)
-        ->assertJsonPath('data.name', 'Test Product');
+        $response = actingAs($this->user)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/products', $data);
 
-    $this->assertDatabaseHas('products', [
-        'name' => 'Test Product',
-        'sku' => 'SKU-001',
-        'tenant_id' => $this->tenant->id,
-    ]);
+        $response->assertStatus(201)
+            ->assertJsonPath('data.name', 'Test Product');
+
+        $this->assertDatabaseHas('products', [
+            'name' => 'Test Product',
+            'sku' => 'SKU-001',
+            'tenant_id' => $this->tenant->id,
+        ]);
+    });
+
+    test('staff can not create product',function (){
+        $staffUser = User::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'role' => 'staff',
+        ]);
+
+        $data = [
+            'name' => 'Staff Product',
+            'sku' => 'SKU-STAFF',
+            'price' => 49.99,
+            'stock_quantity' => 30,
+            'low_stock_threshold' => 5,
+        ];
+
+        $response = actingAs($staffUser)
+            ->withHeader('X-Tenant-ID', $this->tenant->id)
+            ->postJson('/api/products', $data);
+
+        $response->assertStatus(403);
+    });
+
 });
 
 test('cannot access product from another tenant', function () {

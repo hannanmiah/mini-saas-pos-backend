@@ -13,7 +13,6 @@ class Order extends Model
     use HasFactory, BelongsToTenant;
 
     protected $fillable = [
-        'tenant_id',
         'customer_id',
         'user_id',
         'order_number',

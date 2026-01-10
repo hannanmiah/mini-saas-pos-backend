@@ -9,32 +9,32 @@ class OrderPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->tenant_id !== null;
+        return $user->hasRole(['owner', 'staff']);
     }
 
     public function view(User $user, Order $order): bool
     {
-        return $user->tenant_id === $order->tenant_id;
+        return $user->hasRole(['owner', 'staff']);
     }
 
     public function create(User $user): bool
     {
-        return $user->tenant_id !== null;
+        return $user->hasRole('owner');
     }
 
     public function update(User $user, Order $order): bool
     {
-        return $user->tenant_id === $order->tenant_id;
+        return $user->hasRole('owner');
     }
 
     public function delete(User $user, Order $order): bool
     {
-        return $user->tenant_id === $order->tenant_id;
+        return $user->hasRole('owner');
     }
 
     public function cancel(User $user, Order $order): bool
     {
-        return $user->tenant_id === $order->tenant_id && $order->status === 'pending';
+        return $user->hasRole('owner') && $order->status === 'pending';
     }
 
     public function restore(User $user, Order $order): bool

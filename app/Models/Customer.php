@@ -12,7 +12,6 @@ class Customer extends Model
     use HasFactory, BelongsToTenant;
 
     protected $fillable = [
-        'tenant_id',
         'name',
         'email',
         'phone',

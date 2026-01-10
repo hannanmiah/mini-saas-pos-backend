@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\BelongsToTenant;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +13,6 @@ class Product extends Model
     use HasFactory, BelongsToTenant;
 
     protected $fillable = [
-        'tenant_id',
         'name',
         'sku',
         'price',
@@ -33,8 +33,8 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    public function isLowStock(): bool
+    public function isLowStock(): Attribute
     {
-        return $this->stock_quantity <= $this->low_stock_threshold;
+        return Attribute::get(fn() => $this->stock_quantity <= $this->low_stock_threshold)->shouldCache();
     }
 }
