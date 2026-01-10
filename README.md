@@ -6,8 +6,8 @@ A Multi-Tenant POS / Inventory Management Backend System built with Laravel 12.
 
 1. **Clone the repository:**
    ```bash
-   git clone <repository-url>
-   cd saas-api
+   git clone https://github.com/hannanmiah/mini-saas-pos-backend.git
+   cd mini-saas-pos-backend
    ```
 
 2. **Install dependencies:**
