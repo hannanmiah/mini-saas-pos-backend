@@ -2,6 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\Customer;
+use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,9 +20,9 @@ class OrderFactory extends Factory
     public function definition(): array
     {
         return [
-            'tenant_id' => \App\Models\Tenant::factory(),
-            'customer_id' => \App\Models\Customer::factory(),
-            'user_id' => \App\Models\User::factory(),
+            'tenant_id' => Tenant::factory(),
+            'customer_id' => Customer::factory(),
+            'user_id' => User::factory(),
             'order_number' => 'ORD-'.fake()->unique()->randomNumber(8),
             'status' => fake()->randomElement(['pending', 'paid', 'cancelled']),
             'total_amount' => fake()->randomFloat(2, 10, 1000),

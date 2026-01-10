@@ -16,19 +16,19 @@ beforeEach(function () {
 });
 
 test('daily sales report is accurate', function () {
-    $date = '2026-01-01';
+    $date = now();
     // Create an order for the specific date
     $order = Order::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'created_at' => $date . ' 12:00:00',
         'total_amount' => 100,
         'tax_amount' => 10,
+        'status' => 'paid',
     ]);
 
     // Create an order for another day (should be excluded)
     Order::factory()->create([
         'tenant_id' => $this->tenant->id,
-        'created_at' => '2026-01-02 12:00:00',
+        'created_at' => now()->addDay(),
         'total_amount' => 50,
     ]);
 
@@ -45,16 +45,16 @@ test('daily sales report is accurate', function () {
 });
 
 test('top products report returns best sellers', function () {
-    $date = '2026-01-01';
+    $date = now();
     $product1 = Product::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Top 1']);
     $product2 = Product::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Top 2']);
 
     // Order with 10 of Product 1
-    $order1 = Order::factory()->create(['tenant_id' => $this->tenant->id, 'created_at' => $date . ' 10:00:00']);
+    $order1 = Order::factory()->create(['tenant_id' => $this->tenant->id, 'status' => 'paid']);
     OrderItem::factory()->create(['order_id' => $order1->id, 'product_id' => $product1->id, 'quantity' => 10, 'unit_price' => 10, 'total_price' => 100]);
 
     // Order with 5 of Product 2
-    $order2 = Order::factory()->create(['tenant_id' => $this->tenant->id, 'created_at' => $date . ' 11:00:00']);
+    $order2 = Order::factory()->create(['tenant_id' => $this->tenant->id, 'status' => 'paid']);
     OrderItem::factory()->create(['order_id' => $order2->id, 'product_id' => $product2->id, 'quantity' => 5, 'unit_price' => 10, 'total_price' => 50]);
 
     $response = actingAs($this->user)

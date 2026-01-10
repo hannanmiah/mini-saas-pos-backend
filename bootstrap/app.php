@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\ResolveTenantMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,9 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(prepend: \App\Http\Middleware\ResolveTenantMiddleware::class);
-        $middleware->api(append: \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class);
-        $middleware->api(append: \Illuminate\Routing\Middleware\ThrottleRequests::class.':60,1');
+        $middleware->api(prepend: ResolveTenantMiddleware::class);
+        $middleware->api(append: EnsureFrontendRequestsAreStateful::class);
+        $middleware->api(append: ThrottleRequests::class.':60,1');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

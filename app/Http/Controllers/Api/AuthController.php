@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -24,7 +25,7 @@ class AuthController extends Controller
 
         $tenant = Tenant::query()->findOrFail($request->input('tenant_id'));
 
-        if (! $tenant->is_active) {
+        if (!$tenant->is_active) {
             return response()->json(['message' => 'Tenant is not active'], 403);
         }
 
@@ -53,13 +54,13 @@ class AuthController extends Controller
 
         $user = User::query()->where('email', $request->input('email'))->first();
 
-        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
+        if (!$user || !Hash::check($request->input('password'), $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
-        if (! $user->tenant || ! $user->tenant->is_active) {
+        if (!$user->tenant || !$user->tenant->is_active) {
             return response()->json(['message' => 'Tenant is not active'], 403);
         }
 
@@ -69,5 +70,17 @@ class AuthController extends Controller
             'user' => $user,
             'token' => $token,
         ]);
+    }
+
+    public function logout(Request $request): Response
+    {
+        try {
+            $request->user()->currentAccessToken()->delete();
+        } catch (\Throwable $th) {
+            // delete all tokens
+            $request->user()->tokens()->delete();
+        }
+
+        return response()->noContent();
     }
 }

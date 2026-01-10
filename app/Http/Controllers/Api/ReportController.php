@@ -13,12 +13,12 @@ class ReportController extends Controller
 
 {
 
-    public function __construct(protected ReportService $reportService) {}
-
+    public function __construct(protected ReportService $reportService)
+    {
+    }
 
 
     public function dailySales(Request $request): JsonResponse
-
     {
 
         $tenant = $request->attributes->get('tenant'); // Get tenant from middleware
@@ -26,9 +26,7 @@ class ReportController extends Controller
         $date = $request->input('date', now()->toDateString());
 
 
-
         $data = $this->reportService->getDailySales($tenant->id, $date);
-
 
 
         return response()->json($data);
@@ -36,84 +34,45 @@ class ReportController extends Controller
     }
 
 
-
-        public function topProducts(Request $request): AnonymousResourceCollection
-
-
-
-        {
+    public function topProducts(Request $request): AnonymousResourceCollection
+    {
 
 
-
-            $tenant = $request->attributes->get('tenant');
-
+        $tenant = $request->attributes->get('tenant');
 
 
-            $startDate = $request->input('start_date', now()->subDays(30)->toDateString());
+        $startDate = $request->input('start_date', now()->subDays(30)->toDateString());
 
 
-
-            $endDate = $request->input('end_date', now()->toDateString());
-
+        $endDate = $request->input('end_date', now()->toDateString());
 
 
-    
+        $products = $this->reportService->getTopProducts($tenant->id, $startDate, $endDate);
 
 
-
-            $products = $this->reportService->getTopProducts($tenant->id, $startDate, $endDate);
-
-
-
-    
-
-
-
-            return ProductResource::collection($products);
-
-
-
-        }
-
-
-
-    
-
-
-
-        public function lowStock(Request $request): AnonymousResourceCollection
-
-
-
-        {
-
-
-
-            $tenant = $request->attributes->get('tenant');
-
-
-
-    
-
-
-
-            $products = $this->reportService->getLowStockProducts($tenant->id);
-
-
-
-    
-
-
-
-            return ProductResource::collection($products);
-
-
-
-        }
-
+        return ProductResource::collection($products);
 
 
     }
+
+
+    public function lowStock(Request $request): AnonymousResourceCollection
+    {
+
+
+        $tenant = $request->attributes->get('tenant');
+
+
+        $products = $this->reportService->getLowStockProducts($tenant->id);
+
+
+        return ProductResource::collection($products);
+
+
+    }
+
+
+}
 
 
 

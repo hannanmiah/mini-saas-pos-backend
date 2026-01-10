@@ -7,27 +7,27 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TenantController;
 use Illuminate\Support\Facades\Route;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
-Route::middleware([EnsureFrontendRequestsAreStateful::class])->group(function () {
-    Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/register', [AuthController::class, 'register']);
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::apiResource('tenants', TenantController::class)->only(['index', 'show', 'update']);
+Route::post('/login', [AuthController::class, 'login'])->name('login');
+Route::post('/register', [AuthController::class, 'register'])->name('register');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum')->name('logout');
 
-        Route::apiResource('products', ProductController::class);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('tenants', TenantController::class)->only(['index', 'show', 'update']);
 
-        Route::apiResource('customers', CustomerController::class);
+    Route::apiResource('products', ProductController::class);
 
-        Route::apiResource('orders', OrderController::class);
-        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
-        Route::post('/orders/{order}/mark-as-paid', [OrderController::class, 'markAsPaid']);
+    Route::apiResource('customers', CustomerController::class);
 
-        Route::prefix('reports')->group(function () {
-            Route::get('/daily-sales', [ReportController::class, 'dailySales']);
-            Route::get('/top-products', [ReportController::class, 'topProducts']);
-            Route::get('/low-stock', [ReportController::class, 'lowStock']);
-        });
+    Route::apiResource('orders', OrderController::class);
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('/orders/{order}/mark-as-paid', [OrderController::class, 'markAsPaid'])->name('orders.markAsPaid');
+
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/daily-sales', [ReportController::class, 'dailySales'])->name('dailySales');
+        Route::get('/top-products', [ReportController::class, 'topProducts'])->name('topProducts');
+        Route::get('/low-stock', [ReportController::class, 'lowStock'])->name('lowStock');
     });
 });
+
