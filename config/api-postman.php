@@ -22,7 +22,7 @@ return [
     |
     */
 
-    'filename' => '{timestamp}_{app}_collection.json',
+    'filename' => '{app}_{timestamp}__collection.json',
 
     /*
     |--------------------------------------------------------------------------
@@ -81,7 +81,7 @@ return [
     |
     */
 
-    'prerequest_script' => '', // This script will execute before every request in the collection.
+    'prerequest_script' => resource_path('js/postman.js'), // This script will execute before every request in the collection.
     'test_script' => '', // This script will execute after every request in the collection.
 
     /*

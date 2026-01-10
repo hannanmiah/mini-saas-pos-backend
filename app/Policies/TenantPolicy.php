@@ -19,26 +19,26 @@ class TenantPolicy
 
     public function create(User $user): bool
     {
-        return $user->isOwner();
+        return $user->is_owner;
     }
 
     public function update(User $user, Tenant $tenant): bool
     {
-        return $user->isOwner() && $user->tenant_id === $tenant->id;
+        return $user->is_owner && $user->tenant_id === $tenant->id;
     }
 
     public function delete(User $user, Tenant $tenant): bool
     {
-        return $user->isOwner() && $user->tenant_id === $tenant->id;
+        return $user->is_owner && $user->tenant_id === $tenant->id;
     }
 
     public function restore(User $user, Tenant $tenant): bool
     {
-        return $user->isOwner() && $user->tenant_id === $tenant->id;
+        return $user->is_owner && $user->tenant_id === $tenant->id;
     }
 
     public function forceDelete(User $user, Tenant $tenant): bool
     {
-        return $user->isOwner() && $user->tenant_id === $tenant->id;
+        return $user->is_owner && $user->tenant_id === $tenant->id;
     }
 }
