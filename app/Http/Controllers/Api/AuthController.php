@@ -19,11 +19,10 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'tenant_id' => ['required', 'exists:tenants,id'],
             'role' => ['sometimes', 'in:owner,staff'],
         ]);
 
-        $tenant = Tenant::query()->findOrFail($request->input('tenant_id'));
+        $tenant = Tenant::query()->findOrFail($request->header('X-Tenant-ID'));
 
         if (!$tenant->is_active) {
             return response()->json(['message' => 'Tenant is not active'], 403);
@@ -54,7 +53,7 @@ class AuthController extends Controller
 
         $user = User::query()->where('email', $request->input('email'))->first();
 
-        if (!$user || !Hash::check($request->input('password'), $user->password)) {
+        if (blank($user) || !Hash::check($request->input('password'), $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);

@@ -19,7 +19,7 @@ class DailySalesReport extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Daily Sales Report - ' . $this->reportData['date'],
+            subject: 'Daily Sales Report - ' . $this->reportData['date'] ?? now()->toDateString(),
         );
     }
 

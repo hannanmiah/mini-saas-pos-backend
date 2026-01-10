@@ -6,13 +6,13 @@ use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
-    $this->tenant = Tenant::factory()->create(['is_active' => true]);
+    $this->tenant = Tenant::factory()->create(['activated_at' => now()]);
     $this->withHeader('X-Tenant-ID', $this->tenant->id);
 });
 
 describe('register', function () {
     test('can register a new user', function () {
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/auth/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
@@ -39,7 +39,7 @@ describe('login', function () {
             'tenant_id' => $this->tenant->id,
         ]);
 
-        $response = $this->postJson('/api/login', [
+        $response = $this->postJson('/api/auth/login', [
             'email' => 'login@example.com',
             'password' => 'password',
         ]);
@@ -55,7 +55,7 @@ describe('login', function () {
             'tenant_id' => $this->tenant->id,
         ]);
 
-        $response = $this->postJson('/api/login', [
+        $response = $this->postJson('/api/auth/login', [
             'email' => 'login@example.com',
             'password' => 'wrong-password',
         ]);
@@ -65,13 +65,14 @@ describe('login', function () {
     });
 
     test('cannot login if tenant is inactive', function () {
-        $inactiveTenant = Tenant::factory()->create(['is_active' => false]);
+        $inactiveTenant = Tenant::factory()->create(['activated_at' => null]);
         $user = User::factory()->create([
             'tenant_id' => $inactiveTenant->id,
             'password' => Hash::make('password'),
         ]);
 
-        $response = $this->postJson('/api/login', [
+        $response = $this->withHeader('X-Tenant-ID', $inactiveTenant->id)
+            ->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -89,7 +90,7 @@ describe('logout', function () {
         ]);
 
         $response = $this->actingAs($user)
-            ->postJson('/api/logout');
+            ->postJson('/api/auth/logout');
 
         $response->assertStatus(Response::HTTP_NO_CONTENT);
 

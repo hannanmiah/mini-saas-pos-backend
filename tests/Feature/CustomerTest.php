@@ -6,7 +6,7 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
-    $this->tenant = Tenant::factory()->create();
+    $this->tenant = Tenant::factory()->create(['activated_at' => now()]);
     $this->user = User::factory()->create([
         'tenant_id' => $this->tenant->id,
         'role' => 'staff',

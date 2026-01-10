@@ -3,6 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +15,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant;
 
     /**
      * The attributes that are mass assignable.
@@ -61,13 +63,13 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
-    public function isOwner(): bool
+    public function isOwner(): Attribute
     {
-        return $this->role === 'owner';
+        return Attribute::get(fn() => $this->role === 'owner')->shouldCache();
     }
 
-    public function isStaff(): bool
+    public function isStaff(): Attribute
     {
-        return $this->role === 'staff';
+        return Attribute::get(fn() => $this->role === 'staff')->shouldCache();
     }
 }

@@ -11,10 +11,6 @@ class ResolveTenantMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->is('api/login') || $request->is('api/register')) {
-            return $next($request);
-        }
-
         $tenantId = $request->header('X-Tenant-ID');
 
         if (! $tenantId) {

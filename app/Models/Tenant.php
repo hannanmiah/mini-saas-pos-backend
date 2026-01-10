@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Tenant extends Model
 {
@@ -16,13 +18,13 @@ class Tenant extends Model
         'email',
         'phone',
         'address',
-        'is_active',
+        'activated_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'is_active' => 'boolean',
+            'activated_at' => 'datetime'
         ];
     }
 
@@ -44,5 +46,15 @@ class Tenant extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function isActive(): Attribute
+    {
+        return Attribute::get(fn() => filled($this->activated_at));
+    }
+
+    public function scopeActivated($query)
+    {
+        return $query->whereNotNull('activated_at');
     }
 }

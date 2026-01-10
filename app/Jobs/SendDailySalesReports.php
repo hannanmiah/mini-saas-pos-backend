@@ -16,7 +16,7 @@ class SendDailySalesReports implements ShouldQueue
 
     public function handle(ReportService $reportService): void
     {
-        $tenants = Tenant::where('is_active', true)->get();
+        $tenants = Tenant::activated()->get();
         $date = now()->subDay()->toDateString(); // Report for yesterday
 
         foreach ($tenants as $tenant) {

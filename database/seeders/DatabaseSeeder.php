@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'contact@acme.com',
             'phone' => '+1234567890',
             'address' => '123 Business St, City, Country',
-            'is_active' => true,
+            'activated_at' => now(),
         ]);
 
         $owner = User::query()->create([
